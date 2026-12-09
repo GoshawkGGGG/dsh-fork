@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Session branching and preset switching",
+    "description": "Branch a session into a chosen workspace, and switch the agent preset of a session that already started."
+  }
+}

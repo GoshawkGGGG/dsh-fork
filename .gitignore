@@ -1,0 +1,17 @@
+# Dependencies and package-manager state
+node_modules/
+.pnpm-store/
+
+# Build artifacts (rebuild with `pnpm run build:host` + tsdown; see README)
+packages/*/lib/
+*.tsbuildinfo
+
+# Packed tarballs (rebuild with `pnpm pack` in packages/dsh-fork)
+*.tgz
+
+# Local harness state
+.dsh/
+
+# OS noise
+.DS_Store
+Thumbs.db

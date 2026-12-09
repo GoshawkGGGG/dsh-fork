@@ -1,0 +1,5 @@
+# The plugin's one Host row: the bundle that owns the two commands and the
+# browser half that renders the session-header controls.
+- insert:
+    - id: dsh-fork
+      name: 'dsh-fork'
