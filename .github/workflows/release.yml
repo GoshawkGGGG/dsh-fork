@@ -30,7 +30,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out（全量历史与标签，供变更区间计算）
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -42,7 +42,7 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 26
           cache: pnpm
 
       - name: Read version and dsh compatibility
@@ -69,13 +69,13 @@ jobs:
         if: steps.gate.outputs.exists == 'false'
         run: pnpm install --frozen-lockfile=false
 
-      - name: Test
-        if: steps.gate.outputs.exists == 'false'
-        run: pnpm test
-
       - name: Build
         if: steps.gate.outputs.exists == 'false'
         run: pnpm build
+
+      - name: Test
+        if: steps.gate.outputs.exists == 'false'
+        run: pnpm test
 
       - name: Pack and checksums
         if: steps.gate.outputs.exists == 'false'

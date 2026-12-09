@@ -5,7 +5,7 @@
   "scripts": {
     "build:host": "tsc -b tsconfig.host.json && node gen.mjs",
     "build": "pnpm run build:host && cd packages/dsh-fork && ../../node_modules/.bin/tsdown --config tsdown.config.mjs",
-    "test": "node --test test/ && node test/cordis-host.smoke.mjs && node test/cordis-client.smoke.mjs && node test/typert-loader.smoke.mjs",
+    "test": "node --test test/*.test.mjs && node test/cordis-host.smoke.mjs && node test/cordis-client.smoke.mjs && node test/typert-loader.smoke.mjs",
     "gen": "node gen.mjs"
   },
   "devDependencies": {
