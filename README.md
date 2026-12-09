@@ -4,6 +4,7 @@
 
 本仓库是 dsh-fork 插件的 monorepo。可发布的插件包在 `packages/dsh-fork`（结构与构建说明见 [packages/dsh-fork/README.md](packages/dsh-fork/README.md)）。
 
+- `dsh-fork` — Deepseek harness增强插件:提供DSH会话内Agent预设切换和会话分支切换工作区和Agent预设功能。
 - `packages/dsh-fork` — 插件本体：Host 半部（`src/index.ts`，`TypertRemoteService` + `@Remote('fork')`）、浏览器半部（`client.mjs`）、Typert 契约产物。
 - `packages/vendor-typert-protocol` — 供生成器分析的 Typert 协议源码副本（运行时仍通过 peer 依赖解析官方包）。
 
@@ -38,6 +39,7 @@ This repository is the dsh-fork plugin monorepo. The publishable plugin
 package lives in `packages/dsh-fork` (structure and build notes in
 [packages/dsh-fork/README.md](packages/dsh-fork/README.md)).
 
+- `dsh-fork` — Deepseek harness enhancement plugin: provides a workspace for Agent preset switching within DSH sessions, as well as session branch switching and Agent preset functions.
 - `packages/dsh-fork` — the plugin itself: the Host half (`src/index.ts`,
   `TypertRemoteService` + `@Remote('fork')`), the browser half (`client.mjs`),
   and the generated Typert contract artifacts.
