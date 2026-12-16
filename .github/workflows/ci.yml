@@ -1,0 +1,48 @@
+# 持续集成：每次推送与 PR 都跑完整构建与测试矩阵。
+#
+# 覆盖的验证：
+#   - Host 构建（tsc -b + typert 生成器）
+#   - Client 构建（tsdown）
+#   - 单元测试（38 个）
+#   - 三条集成 smoke：真实 Cordis 的 Host 与 Client 激活、官方 typert-loader 加载
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 12
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile=false
+
+      - name: Build
+        run: pnpm build
+
+      - name: Test
+        run: pnpm test

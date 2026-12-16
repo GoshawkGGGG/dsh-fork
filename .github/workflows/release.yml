@@ -1,4 +1,4 @@
-# 构建与发布：推送 main → 测试 → 构建 → 发布 GitHub Release。
+# 发布：推送 main 后，当版本号对应的 Release 尚不存在时构建并发布。
 #
 # 沿用 dsh-safe-tool 的 Release 约定：
 #   标签  v<packages/dsh-fork/package.json version>
@@ -8,9 +8,7 @@
 #
 # 版本门控：仅当 v<version> 尚不存在时发布。版本号变更的推送产生新
 # Release；版本号未变的后续推送跳过（以"已存在"日志成功结束）。
-#
-# 与 dsh-safe-tool 不同：本仓库测试套件不依赖本机 dsh 安装（全部依赖来自
-# npm devDependencies），故流水线先跑完整测试矩阵再构建发布。
+# 构建与测试由 CI 工作流负责，本工作流只处理发布。
 name: Release
 
 on:
@@ -74,10 +72,6 @@ jobs:
       - name: Build
         if: steps.gate.outputs.exists == 'false'
         run: pnpm build
-
-      - name: Test
-        if: steps.gate.outputs.exists == 'false'
-        run: pnpm test
 
       - name: Pack and checksums
         if: steps.gate.outputs.exists == 'false'
