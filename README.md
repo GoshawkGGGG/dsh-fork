@@ -31,6 +31,18 @@ node test/typert-loader.smoke.mjs    # 官方 typert-loader 真实加载路径
 cd packages/dsh-fork && pnpm pack
 ```
 
+### 贡献指南
+
+提交代码前请确保本地构建与测试通过：
+
+```sh
+pnpm install
+pnpm build
+pnpm test
+```
+
+改动以 Pull Request 提交到 `main`，并说明改动目的与验证方式。报告问题或请求新功能请开 Issue，附上复现步骤与 DSH 版本。
+
 ---
 
 ## English [中文](#中文)
@@ -69,3 +81,17 @@ node test/typert-loader.smoke.mjs    # the official typert-loader loading path
 ```sh
 cd packages/dsh-fork && pnpm pack
 ```
+
+### Contributing
+
+Make sure the local build and tests pass before submitting:
+
+```sh
+pnpm install
+pnpm build
+pnpm test
+```
+
+Open a Pull Request against `main` describing what the change does and how it
+was verified. Report problems and request features through Issues, including
+reproduction steps and the DSH version.

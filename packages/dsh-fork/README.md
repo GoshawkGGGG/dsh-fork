@@ -38,6 +38,18 @@ dsh plugin --profile <profile> add "github:GoshawkGGGG/dsh-fork#<完整commit>&p
 
 Git 副本的更新：更新到同一仓库目录的另一个完整 commit。注意 Git 源本身不提供版本列表——"有新版本"的发现依赖插件市场索引（`MarketIndex` format 1，版本条目带安装 spec，可指向 GitHub Release 的 tarball）；从市场安装的插件由市场提示更新，从 Git 安装的副本按上述命令更新到新 commit。
 
+### 贡献指南
+
+仓库：https://github.com/GoshawkGGGG/dsh-fork 。提交代码前请确保本地构建与测试通过：
+
+```sh
+pnpm install
+pnpm build
+pnpm test
+```
+
+改动以 Pull Request 提交到 `main`，并说明改动目的与验证方式。报告问题或请求新功能请开 Issue，附上复现步骤与 DSH 版本。
+
 ---
 
 ## English [中文](#中文)
@@ -94,3 +106,18 @@ format 1, whose version entries carry an install spec and may point at the
 GitHub Release tarball). Plugins installed from a market are told about
 updates by the market; a Git copy updates to a new commit with the command
 above.
+
+### Contributing
+
+Repository: https://github.com/GoshawkGGGG/dsh-fork . Make sure the local
+build and tests pass before submitting:
+
+```sh
+pnpm install
+pnpm build
+pnpm test
+```
+
+Open a Pull Request against `main` describing what the change does and how it
+was verified. Report problems and request features through Issues, including
+reproduction steps and the DSH version.
