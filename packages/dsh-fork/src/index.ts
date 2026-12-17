@@ -313,8 +313,8 @@ async function switchAgentPreset(ctx: any, invocation: any): Promise<any> {
     return {
       kind: 'success',
       text: missing.length > 0
-        ? `@dsh-fork:switched|${applied.id}|${missing.join(',')}`
-        : `@dsh-fork:switched|${applied.id}`,
+        ? `Switched the agent preset to ${applied.id}. This preset no longer provides: ${missing.join(', ')}.`
+        : `Switched the agent preset to ${applied.id}.`,
     }
   })
 }

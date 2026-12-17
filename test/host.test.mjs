@@ -171,7 +171,7 @@ test('the preset switch records the selection when the history stays callable', 
     rawInput: 'cordis',
   })
   assert.equal(result.kind, 'success')
-  assert.equal(result.text, '@dsh-fork:switched|cordis')
+  assert.equal(result.text, 'Switched the agent preset to cordis.')
   assert.deepEqual(h.recomposed, ['cordis'])
   assert.deepEqual(h.appended, [{ type: 'agent-preset/selected', data: { agentPreset: 'cordis' } }])
 })
@@ -186,7 +186,7 @@ test('the switch succeeds and reports the tools the new preset no longer provide
     rawInput: 'cordis',
   })
   assert.equal(result.kind, 'success')
-  assert.equal(result.text, '@dsh-fork:switched|cordis|bash')
+  assert.equal(result.text, 'Switched the agent preset to cordis. This preset no longer provides: bash.')
   // No rollback: the selection stands and the missing tools are only reported.
   assert.deepEqual(h.recomposed, ['cordis'])
   assert.deepEqual(h.appended, [{ type: 'agent-preset/selected', data: { agentPreset: 'cordis' } }])
@@ -202,7 +202,7 @@ test('the switch reports the missing tools when the tool registry exposes getAll
     rawInput: 'cordis',
   })
   assert.equal(result.kind, 'success')
-  assert.equal(result.text, '@dsh-fork:switched|cordis|bash')
+  assert.equal(result.text, 'Switched the agent preset to cordis. This preset no longer provides: bash.')
 })
 
 test('the branch mounts the preset the caller chose', async () => {

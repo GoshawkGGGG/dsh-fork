@@ -305,6 +305,32 @@ test('the trigger stays mounted while its menu is open', async () => {
   assert.ok(menu !== undefined, 'the open menu is not rendered')
 })
 
+test('a preset switch that drops history tools raises the localized notice', async () => {
+  const plugin = await loadPlugin([[{ id: 'cordis' }, { id: 'standard' }], null, true, { top: 100, left: 50 }, 0, false, null])
+  const h = harness()
+  await plugin.apply(h.ctx)
+  const notices = []
+  h.ctx.contextMenus.notify = (text) => { notices.push(text) }
+  h.ctx.commandResult = {
+    ok: true,
+    value: { result: { kind: 'success', text: 'Switched the agent preset to cordis. This preset no longer provides: web_fetch, web_search.' } },
+  }
+  const t = translator(h.locales[0].dictionaries.en)
+  const entry = h.slots.find((slot) => slot.options.id === 'dsh-fork-agent-preset')
+  const render = () => renderControl(entry, {
+    sessionId: 'session-1',
+    useSessions: sessionsOf({ projectionValues: { agentPreset: 'standard' } }),
+    t,
+  })
+  // The state sequence opens the menu directly; clicking the trigger would close it.
+  const item = findNode(render(), (candidate) => candidate.type === 'button' && candidate.props?.role === 'menuitemradio' && candidate.props?.['aria-checked'] === 'false')
+  assert.ok(item !== undefined, 'the non-selected preset item did not render')
+  await item.props.onClick()
+  assert.deepEqual(notices, [
+    'Switched. This preset no longer provides: web_fetch, web_search. Calls already made stay in history, but the model cannot invoke them again.',
+  ])
+})
+
 test('the preset slot renders a per-view session marker', async () => {
   const plugin = await loadPlugin()
   const h = harness()

@@ -313,8 +313,8 @@ import { TYPERT_REMOTE } from 'dsh-fork/remote';
     const REFUSAL_MARKER = '@dsh-fork:';
     /** Refusal codes whose detail carries a second `|`-separated parameter. */
     const TWO_PARAM_REFUSALS = new Set(['preset.broken']);
-    /** Prefix of a successful preset-switch outcome carrying the missing tools. */
-    const SWITCHED_MARKER = '@dsh-fork:switched|';
+    /** Prefix of the preset-switch success text; the Host pins this phrasing. */
+    const SWITCHED_PREFIX = 'Switched the agent preset to ';
     /** Shipped preset ids whose display copy the dictionaries carry. */
     const BUILT_IN_PRESET_IDS = new Set(['standard', 'ptc', 'minimal', 'cordis']);
 
@@ -644,11 +644,14 @@ import { TYPERT_REMOTE } from 'dsh-fork/remote';
         const execution = result.value;
         if (execution === undefined) throw new Error(t('failed'));
         if (execution.result.kind === 'error') throw new Error(execution.result.text ?? t('failed'));
-        const text = execution.result.text ?? '';
-        if (text.startsWith(SWITCHED_MARKER)) {
-          const rest = text.slice(SWITCHED_MARKER.length);
-          const missing = rest.includes('|') ? rest.slice(rest.indexOf('|') + 1) : '';
-          if (missing !== '') ctx.contextMenus.notify(t('switchWarning', { tools: missing.split(',').join(', ') }));
+        // The session stream renders the command's result text verbatim, so the
+        // Host phrases it as a plain English sentence. The missing-tool list is
+        // re-extracted from that fixed phrasing to raise the localized notice;
+        // the phrasing is pinned by the Host tests.
+        const switchedText = execution.result.text ?? '';
+        if (switchedText.startsWith(SWITCHED_PREFIX)) {
+          const missing = /This preset no longer provides: (.+)\.$/.exec(switchedText)?.[1] ?? '';
+          if (missing !== '') ctx.contextMenus.notify(t('switchWarning', { tools: missing }));
         }
         load();
       };
