@@ -350,8 +350,23 @@ function missingHistoryTools(ctx: any, agent: any): string[] {
     if (event.type === 'tool/call') used.add(event.data.name)
   }
   if (used.size === 0) return []
-  const visible = new Set(ctx.tools.definitions(scopeOf(agent.ctx)).map((definition: any) => definition.name))
+  const visible = new Set(visibleToolNames(ctx, scopeOf(agent.ctx)))
   return [...used].filter(name => !visible.has(name)).sort()
+}
+
+/**
+ * The tool names a scope can see. The tool registry renamed this listing
+ * between DSH releases, so both spellings are accepted.
+ * @param ctx - the Host plugin context.
+ * @param scope - the viewing scope.
+ * @returns the visible tool names.
+ */
+function visibleToolNames(ctx: any, scope: any): string[] {
+  const tools = ctx.tools as any
+  const list = typeof tools.getAll === 'function'
+    ? tools.getAll(scope)
+    : tools.definitions(scope)
+  return list.map((definition: any) => definition.name)
 }
 
 /**

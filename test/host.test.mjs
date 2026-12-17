@@ -89,7 +89,7 @@ function harness(overrides = {}) {
     workspaceRegistry: {
       get(id) { return id === 'ws-target' ? workspace : undefined },
     },
-    tools: { definitions: () => overrides.toolDefinitions ?? [] },
+    tools: overrides.tools ?? { definitions: () => overrides.toolDefinitions ?? [] },
     ...overrides.ctx,
   }
   apply(ctx)
@@ -190,6 +190,19 @@ test('the switch succeeds and reports the tools the new preset no longer provide
   // No rollback: the selection stands and the missing tools are only reported.
   assert.deepEqual(h.recomposed, ['cordis'])
   assert.deepEqual(h.appended, [{ type: 'agent-preset/selected', data: { agentPreset: 'cordis' } }])
+})
+
+test('the switch reports the missing tools when the tool registry exposes getAll', async () => {
+  const h = harness({
+    history: [{ type: 'tool/call', seq: 0, time: 1, data: { turn: 1, step: 1, callId: 'c1', name: 'bash', arguments: '{}' } }],
+    tools: { getAll: () => [{ name: 'read_file' }] },
+  })
+  const result = await h.commands.get('agent-preset').handler({
+    agent: h.agent,
+    rawInput: 'cordis',
+  })
+  assert.equal(result.kind, 'success')
+  assert.equal(result.text, '@dsh-fork:switched|cordis|bash')
 })
 
 test('the branch mounts the preset the caller chose', async () => {

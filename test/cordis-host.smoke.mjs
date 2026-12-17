@@ -53,7 +53,7 @@ root.plugin(mockService('workspaceRegistry', {
     ? { id: 'ws-1', path: '/target/dir', title: 'Target', async status() { return 'ok' }, async attachSession(child) { attached.push(child) } }
     : undefined,
 }))
-root.plugin(mockService('tools', { definitions: () => [{ name: 'bash' }] }))
+root.plugin(mockService('tools', { getAll: () => [{ name: 'bash' }] }))
 
 root.plugin({ name: 'dsh-fork', inject, apply })
 await new Promise((resolve) => setTimeout(resolve, 100))
