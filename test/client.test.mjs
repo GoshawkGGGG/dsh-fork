@@ -86,6 +86,7 @@ function harness(sessions = { ids: [], byId: {} }, official = {}) {
         if (selector === 'button[aria-label]' && node.attributes['aria-label'] !== undefined) return node
         if (selector === '[role="menu"]' && node.attributes.role === 'menu') return node
         if (selector === 'button' && node.tagName === 'button') return node
+        if (selector === '[data-turn-tail]' && node.attributes['data-turn-tail'] !== undefined) return node
         node = node.parent
       }
       return null
@@ -545,7 +546,33 @@ test('an explicit workspace and preset travel in the RPC payload', async () => {
   assert.deepEqual(h.forkCalls[0], { sessionId: 'session-1', workspaceId: 'ws-1', presetId: 'ptc' })
 })
 
-test('a failed fork RPC surfaces the localized refusal', async () => {
+test('the branch button names its turn in the RPC payload', async () => {
+  // The official button sits inside a data-turn-tail container; the Host cuts
+  // exactly at that turn's completed end, like the official fork does.
+  const plugin = await loadPlugin([
+    [{ workspaceId: 'ws-1', title: 'Target', sessionIds: ['session-1'] }],
+    [],
+    '',
+    '',
+    false,
+    null,
+  ])
+  const h = harness({ ids: [], byId: {} })
+  await plugin.apply(h.ctx)
+  const t = translator(h.locales[0].dictionaries.en)
+  const dialogEntry = h.slots.find((slot) => slot.options.id === 'dsh-fork-dialog')
+  const marker = h.element({ 'data-dsh-fork-session': 'session-1' })
+  const tail = h.element({ 'data-turn-tail': '3' }, '', null, 'div', [marker])
+  const view = h.element({}, '', null, 'div', [tail])
+  h.dispatch('click', h.element({ 'aria-label': 'Branch into a new conversation' }, '', tail, 'button'))
+  const dialog = renderControl(dialogEntry, { ctx: h.ctx, t })
+  const confirm = findNode(dialog, (candidate) => candidate.type === 'button' && candidate.props?.className === 'dshFork-action dshFork-actionPrimary')
+  confirm.props.onClick()
+  await new Promise((resolve) => setTimeout(resolve, 10))
+  assert.deepEqual(h.forkCalls[0], { sessionId: 'session-1', workspaceId: 'ws-1', turn: 3 })
+})
+
+test('a failed fork RPC surfaces the localized refusal as a toast', async () => {
   const plugin = await loadPlugin([
     [{ workspaceId: 'ws-1', title: 'Target', sessionIds: ['session-1'] }],
     [],
@@ -556,6 +583,8 @@ test('a failed fork RPC surfaces the localized refusal', async () => {
   ])
   const h = harness({ ids: [], byId: {} })
   h.ctx.forkResult = { ok: true, value: { ok: false, code: 'fork.unknown-workspace', detail: 'ws-1' } }
+  const toasts = []
+  h.ctx.contextMenus.notify = (text) => { toasts.push(text) }
   await plugin.apply(h.ctx)
   const t = translator(h.locales[0].dictionaries.en)
   const dialogEntry = h.slots.find((slot) => slot.options.id === 'dsh-fork-dialog')
@@ -566,9 +595,8 @@ test('a failed fork RPC surfaces the localized refusal', async () => {
   const confirm = findNode(dialog, (candidate) => candidate.type === 'button' && candidate.props?.className === 'dshFork-action dshFork-actionPrimary')
   confirm.props.onClick()
   await new Promise((resolve) => setTimeout(resolve, 10))
-  const reRendered = renderControl(dialogEntry, { ctx: h.ctx, t })
-  const alert = findNode(reRendered, (candidate) => candidate.props?.role === 'alert')
-  assert.ok(alert !== undefined, 'the refusal did not surface')
-  const alertText = Array.isArray(alert.props.children) ? alert.props.children.join('') : String(alert.props.children)
-  assert.match(alertText, /does not exist/)
+  // The dialog closes at once and the refusal arrives as a background toast.
+  assert.equal(renderControl(dialogEntry, { ctx: h.ctx, t }), null, 'the dialog stayed open after confirm')
+  assert.equal(toasts.length, 1, 'the refusal did not surface as a toast')
+  assert.match(toasts[0], /does not exist/)
 })

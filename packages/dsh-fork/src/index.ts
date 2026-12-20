@@ -104,7 +104,8 @@ export class DshForkController extends TypertRemoteService {
     const outcome = await performFork(this.ctx, request.sessionId, {
       workspaceId: request.workspaceId,
       ...(typeof request.presetId === 'string' && request.presetId !== '' ? { presetId: request.presetId } : {}),
-      ...(request.seq === undefined ? {} : { atSeq: request.seq }),
+      ...(request.seq === undefined ? {} : { seq: request.seq }),
+      ...(request.turn === undefined ? {} : { turn: request.turn }),
     })
     return outcome.ok === true
       ? { ok: true, sessionId: outcome.childId }
@@ -147,6 +148,18 @@ function latestCompletedPrefixBoundary(events: any[]): any {
 }
 
 /**
+ * The completed turn/end seq of one turn number, as the official branch
+ * button targets it (`data-turn-tail` carries the turn, not the seq).
+ * @param events - the source's committed events, in sequence order.
+ * @param turn - the turn number the button sits on.
+ * @returns that turn's turn/end seq, or undefined when the turn never completed.
+ */
+function completedTurnBoundary(events: any[], turn: number): any {
+  const end = events.findLast(event => event.type === 'turn/end' && event.data?.turn === turn)
+  return end?.seq
+}
+
+/**
  * Read one command's input as a workspace identity, an optional preset, and
  * an optional exact cut.
  * @param rawInput - the text following the command name.
@@ -179,7 +192,7 @@ function parseForkRequest(rawInput: string): any {
       return { error: refuse('fork.bad-seq', atSeqToken) }
     }
   }
-  return { workspaceId, presetId, atSeq }
+  return { workspaceId, presetId, seq: atSeq }
 }
 
 /**
@@ -220,11 +233,22 @@ async function performFork(ctx: any, sourceSessionId: string, request: any): Pro
     return { ok: false, code: 'fork.read-failed', detail: message(error) }
   }
   try {
-    const boundary = request.atSeq ?? latestCompletedPrefixBoundary(observed.events)
+    // An explicit cut (seq, or the intercepted button's turn) must resolve on
+    // its own; falling through to the fallback would silently branch the
+    // whole session when the named turn never completed.
+    let boundary
+    if (request.seq !== undefined) {
+      boundary = request.seq
+    } else if (request.turn !== undefined) {
+      boundary = completedTurnBoundary(observed.events, request.turn)
+      if (boundary === undefined) return { ok: false, code: 'fork.no-completed-turn' }
+    } else {
+      boundary = latestCompletedPrefixBoundary(observed.events)
+    }
     if (boundary === undefined || observed.events[boundary]?.seq !== boundary) {
-      return request.atSeq === undefined
+      return request.seq === undefined && request.turn === undefined
         ? { ok: false, code: 'fork.no-completed-turn' }
-        : { ok: false, code: 'fork.event-missing', detail: String(request.atSeq) }
+        : { ok: false, code: 'fork.event-missing', detail: String(request.seq ?? request.turn) }
     }
     const seed = buildForkSeed(observed.events, boundary)
     let resolved

@@ -40,6 +40,9 @@ function harness(overrides = {}) {
   ]
   const ctx = {
     logger: { warn() {} },
+    // The Remote controller registers itself with the reflect service on
+    // construction; the stub keeps direct instantiation possible in tests.
+    reflect: { provide() {} },
     effect(fn) { fn(); return () => {} },
     plugin(cls) {
       mounted.push(cls)
@@ -107,7 +110,7 @@ function harness(overrides = {}) {
       return await job()
     },
   }
-  return { commands, created, recomposed, appended, attached, mounted, agent, wasDisposed: () => disposed }
+  return { commands, created, recomposed, appended, attached, mounted, agent, ctx, wasDisposed: () => disposed }
 }
 
 test('the branch inherits the source prefix and joins the chosen workspace', async () => {
@@ -213,6 +216,41 @@ test('the branch mounts the preset the caller chose', async () => {
   })
   assert.equal(result.kind, 'success')
   assert.equal(h.created[0].meta.agentPreset, 'minimal')
+})
+
+test('the branch cuts at the requested turn end when a turn is named', async () => {
+  // Two completed turns; a branch naming turn 1 must exclude turn 2 entirely.
+  const h = harness({
+    events: [
+      { type: 'turn/start', seq: 0, time: 1, data: { turn: 1 } },
+      { type: 'turn/end', seq: 1, time: 2, data: { turn: 1, reason: { kind: 'completed' } } },
+      { type: 'turn/start', seq: 2, time: 3, data: { turn: 2 } },
+      { type: 'turn/end', seq: 3, time: 4, data: { turn: 2, reason: { kind: 'completed' } } },
+    ],
+  })
+  // The turn rides the RPC request, the way the intercepted button sends it.
+  const controller = new h.mounted[0](h.ctx)
+  const outcome = await controller.fork({ sessionId: 'session-source', workspaceId: 'ws-target', turn: 1 })
+  assert.equal(outcome.ok, true)
+  // Inherited prefix ends at turn 1's turn/end (seq 1); turn 2 is excluded.
+  assert.equal(h.created[0].inheritedEventCount, 2)
+  assert.equal(h.created[0].seed[0].seq, 0)
+  assert.equal(h.created[0].seed[1].seq, 1)
+})
+
+test('the branch refuses a turn that never completed', async () => {
+  const h = harness({
+    events: [
+      { type: 'turn/start', seq: 0, time: 1, data: { turn: 1 } },
+      { type: 'turn/end', seq: 1, time: 2, data: { turn: 1, reason: { kind: 'completed' } } },
+      { type: 'turn/start', seq: 2, time: 3, data: { turn: 2 } },
+    ],
+  })
+  const controller = new h.mounted[0](h.ctx)
+  const outcome = await controller.fork({ sessionId: 'session-source', workspaceId: 'ws-target', turn: 2 })
+  assert.equal(outcome.ok, false)
+  assert.equal(outcome.code, 'fork.no-completed-turn')
+  assert.equal(h.created.length, 0)
 })
 
 test('a busy agent refuses the switch without touching the composition', async () => {

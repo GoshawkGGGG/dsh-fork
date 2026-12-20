@@ -759,7 +759,11 @@ import { TYPERT_REMOTE } from 'dsh-fork/remote';
             if (sessionId === null) return;
             event.preventDefault();
             event.stopImmediatePropagation();
-            forkRequest.set({ sessionId });
+            // The official button sits inside a data-turn-tail container naming
+            // its turn; the Host cuts exactly at that turn's completed end.
+            const tail = branch.closest('[data-turn-tail]');
+            const turn = Number(tail?.getAttribute('data-turn-tail'));
+            forkRequest.set({ sessionId, ...(Number.isFinite(turn) && turn > 0 ? { turn } : {}) });
             return;
           }
         }
@@ -842,8 +846,11 @@ import { TYPERT_REMOTE } from 'dsh-fork/remote';
 
       const confirm = async () => {
         if (busy || effectiveWorkspaceId === undefined || effectiveWorkspaceId === '') return;
-        setBusy(true);
-        setError(null);
+        // Branching runs in the background the way the official fork does:
+        // the dialog closes at once and the outcome arrives as a toast, so a
+        // large session never pins the dialog on a spinner.
+        forkRequest.set(null);
+        const fail = (message) => { ctx.contextMenus.notify(message); };
         try {
           // A dedicated RPC, not a session command: branching is not a
           // session action, so no `command/run` lands in any log and no
@@ -856,7 +863,7 @@ import { TYPERT_REMOTE } from 'dsh-fork/remote';
             sessionId: request.sessionId,
             workspaceId: effectiveWorkspaceId,
             ...(presetId === '' ? {} : { presetId }),
-            ...(request.seq === undefined ? {} : { seq: request.seq }),
+            ...(request.turn === undefined ? {} : { turn: request.turn }),
           });
           if (!result.ok) throw new Error(failureText(result.error) ?? t('failed'));
           const outcome = result.value;
@@ -871,13 +878,10 @@ import { TYPERT_REMOTE } from 'dsh-fork/remote';
           } catch (reason) {
             console.warn('dsh-fork: branch rename failed:', failureText(reason) ?? reason);
           }
-          forkRequest.set(null);
           ctx.uiWorkspace.openSession(childId);
         } catch (reason) {
           const raw = failureText(reason);
-          setError(raw === null ? t('forkFailed') : translateRefusal(raw, t));
-        } finally {
-          setBusy(false);
+          fail(raw === null ? t('forkFailed') : translateRefusal(raw, t));
         }
       };
 

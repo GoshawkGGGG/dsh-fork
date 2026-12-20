@@ -1,6 +1,6 @@
 {
   "name": "dsh-fork",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Branch a DSH session into a chosen workspace, and switch the agent preset of a session that already started.",
   "type": "module",
   "main": "lib/types/index.js",
